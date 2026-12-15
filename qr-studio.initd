@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+name="QR Studio"
+description="Private client-side QR code generator over Tailscale HTTPS"
+command="/usr/bin/python3"
+command_args="-u /home/avanek/qr-studio/server.py"
+command_user="avanek:avanek"
+directory="/home/avanek/qr-studio"
+supervisor="supervise-daemon"
+respawn_delay=5
+respawn_max=10
+respawn_period=60
+output_log="/home/avanek/qr-studio/server.log"
+error_log="/home/avanek/qr-studio/server-error.log"
+
+depend() {
+    need net
+    after tailscale
+}

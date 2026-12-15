@@ -1,0 +1,406 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>QR Studio</title>
+<meta name="description" content="Private QR code generator. Everything is made on your device — no accounts, no expiring codes, nothing sent anywhere.">
+<meta name="theme-color" content="#0b0e17">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--text:#172033;--mut:#64748b;--acc:#2563eb;--border:#dbe2ef;--ok:#15803d;--warn:#b45309;--err:#dc2626}
+@media(prefers-color-scheme:dark){:root{--bg:#0b0e17;--card:#151d33;--text:#eef2ff;--mut:#94a3b8;--acc:#60a5fa;--border:#2a3654;--ok:#4ade80;--warn:#fbbf24;--err:#f87171}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:calc(env(safe-area-inset-top) + 14px) 14px calc(env(safe-area-inset-bottom) + 28px)}
+/* Embedded in the Service Launcher, its Awake pill + ✕ float over the
+   top-right corner (~230×72px). Reserve that strip so the header and
+   controls are never underneath them. */
+body.embedded{padding-top:calc(env(safe-area-inset-top) + 76px)}
+.wrap{max-width:760px;margin:0 auto}
+header{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:2px 2px 4px}
+h1{font-size:27px;margin:0}
+.ver{font-size:12px;font-weight:700;color:var(--mut);border:1px solid var(--border);border-radius:999px;padding:2px 9px}
+.sub{color:var(--mut);margin:0 2px 12px;font-size:15px}
+.privacy{background:var(--card);border:1px solid var(--border);border-left:4px solid var(--ok);border-radius:14px;padding:11px 14px;font-size:14px;line-height:1.45;margin-bottom:14px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:10px 16px;font-size:15px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.tab[aria-selected="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
+.card{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:16px;margin-bottom:14px}
+.panel{display:none}.panel.on{display:block}
+label{display:block;font-size:13px;font-weight:700;color:var(--mut);margin:12px 0 5px}
+label:first-child{margin-top:0}
+input[type=text],input[type=password],input[type=email],input[type=tel],input[type=url],textarea,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
+textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
+.check{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--text);margin-top:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.pwrow{display:flex;gap:8px}.pwrow input{flex:1;min-width:0}
+.smallbtn{flex:none;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:12px;padding:0 14px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.hint{font-size:13px;color:var(--mut);line-height:1.45;margin:8px 0 0}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){.opts{grid-template-columns:1fr 1fr}}
+.colorrow{display:flex;gap:10px;align-items:end}
+.colorrow>div{flex:1}
+input[type=color]{width:100%;height:46px;border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:4px;cursor:pointer}
+.preview{text-align:center}
+#qrCanvas{width:min(320px,82vw);height:auto;border-radius:12px;image-rendering:pixelated;background:#fff}
+#payloadOut{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:var(--mut);word-break:break-all;white-space:pre-wrap;text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin:14px 0 0;max-height:120px;overflow:auto}
+#meta{font-size:13px;color:var(--mut);margin:10px 0 0}
+#status{font-size:14px;font-weight:600;min-height:20px;margin:10px 0 0}
+#status.ok{color:var(--ok)}#status.warn{color:var(--warn)}#status.err{color:var(--err)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.act{border:0;border-radius:14px;padding:14px 10px;font:inherit;font-size:15px;font-weight:700;cursor:pointer;touch-action:manipulation;background:var(--acc);color:#fff}
+.act.secondary{background:var(--bg);color:var(--text);border:1px solid var(--border)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+footer{color:var(--mut);font-size:13px;line-height:1.55;margin:4px 2px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1>🔳 QR Studio</h1><span class="ver">v1.0.0</span></header>
+<p class="sub">QR codes for links, Wi-Fi, contacts and more — made right here, free forever.</p>
+
+<div class="privacy">🔒 <strong>Private by design:</strong> every code is generated on this device, in this page.
+Nothing you type is sent to a server, stored, or logged — Wi-Fi passwords never leave your phone.
+These are plain static codes, so they <strong>never expire</strong> and need no account.</div>
+
+<div class="tabs" role="tablist" aria-label="QR code type">
+  <button class="tab" role="tab" data-type="link" aria-selected="true">🔗 Link / Text</button>
+  <button class="tab" role="tab" data-type="wifi" aria-selected="false">📶 Wi-Fi</button>
+  <button class="tab" role="tab" data-type="contact" aria-selected="false">👤 Contact</button>
+  <button class="tab" role="tab" data-type="email" aria-selected="false">✉️ Email</button>
+  <button class="tab" role="tab" data-type="sms" aria-selected="false">💬 SMS</button>
+  <button class="tab" role="tab" data-type="call" aria-selected="false">📞 Call</button>
+</div>
+
+<section class="card">
+  <div class="panel on" data-panel="link">
+    <label for="linkText">Link or text</label>
+    <textarea id="linkText" autocomplete="off" autocapitalize="off" spellcheck="false">https://andrewtvanekportfolio.online</textarea>
+    <p class="hint">A bare domain like <em>example.com</em> gets https:// added for you. Anything else is encoded exactly as typed.</p>
+  </div>
+
+  <div class="panel" data-panel="wifi">
+    <label for="wifiSsid">Network name (SSID)</label>
+    <input type="text" id="wifiSsid" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. VanEk03-5G">
+    <label for="wifiPassword">Password</label>
+    <div class="pwrow">
+      <input type="password" id="wifiPassword" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Wi-Fi password">
+      <button class="smallbtn" id="pwToggle" type="button" aria-label="Show password">Show</button>
+    </div>
+    <div class="row">
+      <div>
+        <label for="wifiSecurity">Security</label>
+        <select id="wifiSecurity">
+          <option value="WPA" selected>WPA / WPA2 / WPA3</option>
+          <option value="WEP">WEP (old)</option>
+          <option value="nopass">No password (open)</option>
+        </select>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="wifiHidden"> Hidden network</label>
+    <p class="hint">Guests scan this and join without typing. The password is only inside the QR image you save — it is never sent anywhere.</p>
+  </div>
+
+  <div class="panel" data-panel="contact">
+    <label for="cName">Name</label>
+    <input type="text" id="cName" autocomplete="off" placeholder="e.g. Andrew Van Ek">
+    <div class="row">
+      <div><label for="cPhone">Phone</label><input type="tel" id="cPhone" autocomplete="off" placeholder="+1 616 555 0100"></div>
+      <div><label for="cEmail">Email</label><input type="email" id="cEmail" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com"></div>
+    </div>
+    <div class="row">
+      <div><label for="cOrg">Organization</label><input type="text" id="cOrg" autocomplete="off"></div>
+      <div><label for="cTitle">Title</label><input type="text" id="cTitle" autocomplete="off"></div>
+    </div>
+    <label for="cUrl">Website</label>
+    <input type="url" id="cUrl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="example.com">
+    <label for="cNote">Note</label>
+    <input type="text" id="cNote" autocomplete="off">
+    <p class="hint">Scanning offers to save this as a contact (vCard).</p>
+  </div>
+
+  <div class="panel" data-panel="email">
+    <label for="eTo">To</label>
+    <input type="email" id="eTo" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="name@example.com">
+    <label for="eSubject">Subject</label>
+    <input type="text" id="eSubject" autocomplete="off">
+    <label for="eBody">Message</label>
+    <textarea id="eBody"></textarea>
+    <p class="hint">Scanning opens a pre-filled email draft.</p>
+  </div>
+
+  <div class="panel" data-panel="sms">
+    <label for="sNumber">Phone number</label>
+    <input type="tel" id="sNumber" autocomplete="off" placeholder="+1 616 555 0100">
+    <label for="sMessage">Message</label>
+    <textarea id="sMessage"></textarea>
+    <p class="hint">Scanning opens a pre-filled text message.</p>
+  </div>
+
+  <div class="panel" data-panel="call">
+    <label for="tNumber">Phone number</label>
+    <input type="tel" id="tNumber" autocomplete="off" placeholder="+1 616 555 0100">
+    <p class="hint">Scanning offers to call this number.</p>
+  </div>
+</section>
+
+<section class="card">
+  <div class="opts">
+    <div>
+      <label for="optSize">Image size</label>
+      <select id="optSize">
+        <option value="256">Small · 256px</option>
+        <option value="512" selected>Medium · 512px</option>
+        <option value="1024">Large · 1024px</option>
+        <option value="2048">Print · 2048px</option>
+      </select>
+    </div>
+    <div>
+      <label for="optEcc">Error correction</label>
+      <select id="optEcc">
+        <option value="L">L · ~7%</option>
+        <option value="M" selected>M · ~15%</option>
+        <option value="Q">Q · ~25%</option>
+        <option value="H">H · ~30%</option>
+      </select>
+    </div>
+  </div>
+  <div class="colorrow">
+    <div><label for="optDark">Code color</label><input type="color" id="optDark" value="#000000"></div>
+    <div><label for="optLight">Background</label><input type="color" id="optLight" value="#ffffff"></div>
+    <button class="smallbtn" id="colorReset" type="button" style="height:46px">Reset</button>
+  </div>
+  <p class="hint">Higher error correction survives smudges and stickers, but makes a denser code. Keep strong contrast or scanners will struggle.</p>
+</section>
+
+<section class="card preview" aria-live="polite">
+  <canvas id="qrCanvas" width="512" height="512" role="img" aria-label="Generated QR code"></canvas>
+  <div id="payloadOut" aria-label="What the code contains"></div>
+  <p id="meta"></p>
+  <p id="status" role="status"></p>
+  <div class="actions">
+    <button class="act" id="dlPng" type="button">⬇ Download PNG</button>
+    <button class="act" id="dlSvg" type="button">⬇ Download SVG</button>
+    <button class="act secondary" id="copyImg" type="button">Copy image</button>
+    <button class="act secondary" id="copyText" type="button">Copy contents</button>
+  </div>
+</section>
+
+<footer>Tip: print the Large or Print size for posters, and test-scan before you share.
+Works offline once loaded — add it to your home screen and it keeps working with no connection.
+QR generation uses the open-source qrcode-generator library by Kazuhiko Arase (MIT), bundled locally; no external service is contacted.</footer>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="payloads.js"></script>
+<script>
+(function () {
+  'use strict';
+  if (window.self !== window.top) document.body.classList.add('embedded');
+  qrcode.stringToBytes = qrcode.stringToBytesFuncs['UTF-8'];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var type = 'link';
+  var current = null; // {payload, qr, modules, px}
+
+  var fields = {
+    link: function () { return { text: $('linkText').value }; },
+    wifi: function () {
+      return { ssid: $('wifiSsid').value, password: $('wifiPassword').value,
+               security: $('wifiSecurity').value, hidden: $('wifiHidden').checked };
+    },
+    contact: function () {
+      return { name: $('cName').value, phone: $('cPhone').value, email: $('cEmail').value,
+               org: $('cOrg').value, title: $('cTitle').value, url: $('cUrl').value, note: $('cNote').value };
+    },
+    email: function () { return { to: $('eTo').value, subject: $('eSubject').value, body: $('eBody').value }; },
+    sms: function () { return { number: $('sNumber').value, message: $('sMessage').value }; },
+    call: function () { return { number: $('tNumber').value }; }
+  };
+  var emptyHints = {
+    link: 'Type a link or some text above.',
+    wifi: 'Enter the network name (SSID) above.',
+    contact: 'Enter at least a name, phone, or email above.',
+    email: 'Enter an email address, subject, or message above.',
+    sms: 'Enter a phone number or message above.',
+    call: 'Enter a phone number above.'
+  };
+
+  function setStatus(msg, kind) {
+    var el = $('status');
+    el.textContent = msg || '';
+    el.className = kind || '';
+  }
+
+  function luminance(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    function ch(v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+    return 0.2126 * ch(n >> 16 & 255) + 0.7152 * ch(n >> 8 & 255) + 0.0722 * ch(n & 255);
+  }
+  function contrast(a, b) {
+    var la = luminance(a), lb = luminance(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+
+  function draw() {
+    var payload = QRPayloads.buildPayload(type, fields[type]());
+    var canvas = $('qrCanvas'), ctx = canvas.getContext('2d');
+    var dark = $('optDark').value, light = $('optLight').value;
+    var size = parseInt($('optSize').value, 10), ecc = $('optEcc').value;
+    var buttons = [$('dlPng'), $('dlSvg'), $('copyImg'), $('copyText')];
+
+    if (!payload) {
+      current = null;
+      canvas.width = canvas.height = 512;
+      ctx.fillStyle = light; ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '600 26px system-ui,sans-serif';
+      ctx.textAlign = 'center'; ctx.fillText('Your QR code', 256, 246); ctx.fillText('will appear here', 256, 284);
+      $('payloadOut').textContent = emptyHints[type];
+      $('meta').textContent = '';
+      setStatus('');
+      buttons.forEach(function (b) { b.disabled = true; });
+      return;
+    }
+
+    var qr;
+    try {
+      qr = qrcode(0, ecc); // typeNumber 0 = smallest version that fits
+      qr.addData(payload);
+      qr.make();
+    } catch (e) {
+      current = null;
+      $('payloadOut').textContent = QRPayloads.displayPayload(type, payload);
+      $('meta').textContent = payload.length + ' characters';
+      setStatus('Too much data for one QR code at this error-correction level — shorten it or pick a lower level.', 'err');
+      buttons.forEach(function (b) { b.disabled = true; });
+      return;
+    }
+
+    var modules = qr.getModuleCount(), quiet = 4, total = modules + quiet * 2;
+    var cell = Math.max(1, Math.floor(size / total)), px = cell * total;
+    canvas.width = canvas.height = px;
+    ctx.fillStyle = light; ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = dark;
+    for (var r = 0; r < modules; r++) {
+      for (var c = 0; c < modules; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + quiet) * cell, (r + quiet) * cell, cell, cell);
+      }
+    }
+    current = { payload: payload, qr: qr, modules: modules, px: px, dark: dark, light: light };
+    $('payloadOut').textContent = QRPayloads.displayPayload(type, payload);
+    $('meta').textContent = payload.length + ' characters · ' + modules + '×' + modules +
+      ' modules · PNG ' + px + '×' + px + ' px · error correction ' + ecc;
+    buttons.forEach(function (b) { b.disabled = false; });
+    if (contrast(dark, light) < 3) {
+      setStatus('⚠ Low contrast between code and background — many scanners will fail. Darken one color.', 'warn');
+    } else if (luminance(dark) > luminance(light)) {
+      setStatus('⚠ Light code on a dark background — some scanners can\'t read inverted codes.', 'warn');
+    } else {
+      setStatus('Ready — scan it with a phone camera to test.', 'ok');
+    }
+  }
+
+  var timer = null;
+  function schedule() { clearTimeout(timer); timer = setTimeout(draw, 120); }
+
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      type = tab.getAttribute('data-type');
+      document.querySelectorAll('.tab').forEach(function (t) {
+        t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+      });
+      document.querySelectorAll('.panel').forEach(function (p) {
+        p.classList.toggle('on', p.getAttribute('data-panel') === type);
+      });
+      draw();
+    });
+  });
+  document.querySelectorAll('input, textarea, select').forEach(function (el) {
+    el.addEventListener('input', schedule);
+    el.addEventListener('change', schedule);
+  });
+  $('pwToggle').addEventListener('click', function () {
+    var pw = $('wifiPassword'), show = pw.type === 'password';
+    pw.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Hide' : 'Show';
+    this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+  $('colorReset').addEventListener('click', function () {
+    $('optDark').value = '#000000'; $('optLight').value = '#ffffff'; draw();
+  });
+
+  function download(blob, filename) {
+    var url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+  $('dlPng').addEventListener('click', function () {
+    if (!current) return;
+    $('qrCanvas').toBlob(function (blob) {
+      if (blob) { download(blob, 'qr-' + type + '-' + current.px + 'px.png'); setStatus('PNG downloaded (' + current.px + '×' + current.px + ').', 'ok'); }
+      else setStatus('PNG export failed in this browser — try Copy image instead.', 'err');
+    }, 'image/png');
+  });
+  $('dlSvg').addEventListener('click', function () {
+    if (!current) return;
+    var m = current.modules, quiet = 4, total = m + quiet * 2, d = '';
+    for (var r = 0; r < m; r++) {
+      var run = 0;
+      for (var c = 0; c <= m; c++) {
+        if (c < m && current.qr.isDark(r, c)) { run++; }
+        else if (run) { d += 'M' + (c - run + quiet) + ' ' + (r + quiet) + 'h' + run + 'v1h-' + run + 'z'; run = 0; }
+      }
+    }
+    var svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + total + ' ' + total +
+      '" width="' + current.px + '" height="' + current.px + '" shape-rendering="crispEdges">' +
+      '<rect width="' + total + '" height="' + total + '" fill="' + current.light + '"/>' +
+      '<path d="' + d + '" fill="' + current.dark + '"/></svg>';
+    download(new Blob([svg], { type: 'image/svg+xml' }), 'qr-' + type + '.svg');
+    setStatus('SVG downloaded — scales to any print size.', 'ok');
+  });
+  $('copyImg').addEventListener('click', function () {
+    if (!current) return;
+    if (!navigator.clipboard || !window.ClipboardItem) {
+      setStatus('Copying images is not supported in this browser — use Download PNG.', 'warn');
+      return;
+    }
+    $('qrCanvas').toBlob(function (blob) {
+      navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () {
+        setStatus('QR image copied — paste it anywhere.', 'ok');
+      }, function () {
+        setStatus('Copy was blocked by the browser — use Download PNG instead.', 'warn');
+      });
+    }, 'image/png');
+  });
+  $('copyText').addEventListener('click', function () {
+    if (!current) return;
+    function done() { setStatus(type === 'wifi' ? 'Contents copied (includes the Wi-Fi password — paste carefully).' : 'Contents copied.', 'ok'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(current.payload).then(done, function () {
+        setStatus('Copy was blocked by the browser.', 'warn');
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = current.payload; document.body.appendChild(ta);
+      ta.select(); try { document.execCommand('copy'); done(); }
+      catch (e) { setStatus('Copy is not supported in this browser.', 'warn'); }
+      ta.remove();
+    }
+  });
+
+  draw();
+
+  if ('serviceWorker' in navigator && window.isSecureContext) {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* offline cache is a bonus, never a blocker */ });
+  }
+})();
+</script>
+</body>
+</html>
