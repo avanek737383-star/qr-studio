@@ -12,6 +12,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
+/* Own momentum scroll container: inside the Service Launcher's fixed
+   viewer iframe on iOS, plain document scrolling can refuse touch
+   scrolling; an explicit overflow region always can, and overscroll
+   containment keeps the hub behind it still. */
+html,body{height:100%}
+body{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+
 :root{color-scheme:light dark;--bg:#f4f6fb;--card:#fff;--text:#172033;--mut:#64748b;--acc:#2563eb;--border:#dbe2ef;--ok:#15803d;--warn:#b45309;--err:#dc2626}
 @media(prefers-color-scheme:dark){:root{--bg:#0b0e17;--card:#151d33;--text:#eef2ff;--mut:#94a3b8;--acc:#60a5fa;--border:#2a3654;--ok:#4ade80;--warn:#fbbf24;--err:#f87171}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,7 +69,7 @@ footer{color:var(--mut);font-size:13px;line-height:1.55;margin:4px 2px 0}
 </head>
 <body>
 <div class="wrap">
-<header><h1>🔳 QR Studio</h1><span class="ver">v1.0.0</span></header>
+<header><h1>🔳 QR Studio</h1><span class="ver">v1.0.1</span></header>
 <p class="sub">QR codes for links, Wi-Fi, contacts and more — made right here, free forever.</p>
 
 <div class="privacy">🔒 <strong>Private by design:</strong> every code is generated on this device, in this page.

@@ -5,7 +5,7 @@ Wi-Fi networks, contacts (vCard), email, SMS, and phone calls — with size and
 error-correction options, PNG/SVG download, and copy-to-clipboard.
 
 **Live:** https://nucwol3-ssd.taile72a68.ts.net:8481/ (tailnet only)
-**Version:** 1.0.0 (see `VERSION`)
+**Version:** 1.0.1 (see `VERSION`)
 
 ## Privacy model
 
@@ -34,7 +34,7 @@ refresh.
 
 - `server.py` — Python 3 stdlib static server on `127.0.0.1:8481`
   (`QR_STUDIO_PORT` overrides, used by tests). `GET /api/health` returns
-  `{"ok": true, "name": "QR Studio", "version": "1.0.0"}`.
+  `{"ok": true, "name": "QR Studio", "version": "1.0.1"}`.
 - Tailscale Serve proxies tailnet HTTPS `:8481` → `127.0.0.1:8481`:
   `tailscale serve --bg --https=8481 http://127.0.0.1:8481`
 - OpenRC service `qr-studio` (source: `qr-studio.initd`), enabled in the
@@ -74,3 +74,5 @@ storage APIs in app code, no external resources, no wake/fullscreen
 controls), a server smoke test, and a decode round-trip: codes generated
 with the shipped library are rendered and decoded with OpenCV, and must
 return the exact payload (URL, Wi-Fi, vCard, Unicode, SMS).
+
+- v1.0.1 (Dec 15, 2026): page is its own momentum scroll container (`overflow-y:auto` + `-webkit-overflow-scrolling:touch` + `overscroll-behavior:contain`), so it scrolls inside the Service Launcher's fixed viewer frame on iOS (same fix as Subscription Tracker v1.0.1).

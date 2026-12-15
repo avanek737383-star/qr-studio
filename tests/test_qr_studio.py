@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import unittest
+from pathlib import Path
 import urllib.error
 import urllib.request
 
@@ -97,7 +98,7 @@ class PayloadTests(unittest.TestCase):
 class StaticGuaranteeTests(unittest.TestCase):
     def test_version_consistent(self):
         version = read("VERSION").strip()
-        self.assertEqual(version, "1.0.0")
+        self.assertEqual(version, "1.0.1")
         self.assertIn("v" + version, read("public", "index.html"))
         self.assertIn("qr-studio-v" + version, read("public", "sw.js"))
 
@@ -243,6 +244,15 @@ class DecodeRoundTripTests(unittest.TestCase):
             with self.subTest(payload=payload[:30], ecc=ecc):
                 self.assertEqual(self.decode(payload, ecc), payload)
 
+
+class ScrollContainer(unittest.TestCase):
+    def test_page_is_its_own_scroll_container(self):
+        # Regression sweep (Dec 15, 2026): same iOS launcher-iframe scroll
+        # refusal fixed in Subscription Tracker v1.0.1.
+        html = (Path(__file__).parent.parent / 'public' / 'index.html').read_text()
+        self.assertIn("overflow-y:auto", html)
+        self.assertIn("-webkit-overflow-scrolling:touch", html)
+        self.assertIn("overscroll-behavior:contain", html)
 
 if __name__ == "__main__":
     unittest.main()
