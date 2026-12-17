@@ -44,6 +44,11 @@ label:first-child{margin-top:0}
 input[type=text],input[type=password],input[type=email],input[type=tel],input[type=url],textarea,select{width:100%;font:inherit;font-size:16px;color:var(--text);background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:11px 12px}
 textarea{min-height:76px;resize:vertical}
 #linkText{text-align:center}
+.labelrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0 5px}
+.labelrow label{margin:0}
+#pasteClip{padding:7px 12px;border-radius:999px}
+#pasteStatus{font-size:13px;font-weight:600;min-height:18px;margin:6px 0 0;color:var(--mut)}
+#pasteStatus.ok{color:var(--ok)}#pasteStatus.warn{color:var(--warn)}
 .row{display:flex;gap:10px}.row>*{flex:1;min-width:0}
 .check{display:flex;align-items:center;gap:9px;font-size:15px;font-weight:600;color:var(--text);margin-top:14px;cursor:pointer}
 .check input{width:20px;height:20px;accent-color:var(--acc)}
@@ -70,7 +75,7 @@ footer{color:var(--mut);font-size:13px;line-height:1.55;margin:4px 2px 0}
 </head>
 <body>
 <div class="wrap">
-<header><h1>🔳 QR Studio</h1><span class="ver">v1.0.2</span></header>
+<header><h1>🔳 QR Studio</h1><span class="ver">v1.0.3</span></header>
 <p class="sub">QR codes for links, Wi-Fi, contacts and more — made right here, free forever.</p>
 
 <div class="privacy">🔒 <strong>Private by design:</strong> every code is generated on this device, in this page.
@@ -88,8 +93,12 @@ These are plain static codes, so they <strong>never expire</strong> and need no 
 
 <section class="card">
   <div class="panel on" data-panel="link">
-    <label for="linkText">Link or text</label>
+    <div class="labelrow">
+      <label for="linkText">Link or text</label>
+      <button class="smallbtn" id="pasteClip" type="button">📋 Paste from clipboard</button>
+    </div>
     <textarea id="linkText" autocomplete="off" autocapitalize="off" spellcheck="false">https://andrewtvanekportfolio.online</textarea>
+    <p id="pasteStatus" role="status"></p>
     <p class="hint">A bare domain like <em>example.com</em> gets https:// added for you. Anything else is encoded exactly as typed.</p>
   </div>
 
@@ -338,6 +347,30 @@ QR generation uses the open-source qrcode-generator library by Kazuhiko Arase (M
     pw.type = show ? 'text' : 'password';
     this.textContent = show ? 'Hide' : 'Show';
     this.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+  $('pasteClip').addEventListener('click', function () {
+    var btn = this, box = $('linkText'), note = $('pasteStatus');
+    function say(msg, kind) { note.textContent = msg; note.className = kind || ''; }
+    function blocked() {
+      // iOS / launcher-iframe clipboard reads can be denied; fall back to
+      // the native long-press Paste menu with the box focused and selected.
+      box.focus(); box.select();
+      say('Clipboard read was blocked here — long-press the box and tap Paste.', 'warn');
+      setStatus('Clipboard read was blocked — long-press the Link box and tap Paste.', 'warn');
+    }
+    if (!navigator.clipboard || !navigator.clipboard.readText) { blocked(); return; }
+    btn.disabled = true; btn.textContent = 'Pasting…'; say('Reading clipboard…');
+    navigator.clipboard.readText().then(function (text) {
+      btn.disabled = false; btn.textContent = '📋 Paste from clipboard';
+      text = (text || '').trim();
+      if (!text) { say('Clipboard is empty — copy a link first.', 'warn'); return; }
+      box.value = text; draw();
+      say('Pasted from clipboard ✓', 'ok');
+      setStatus('Pasted from clipboard — QR updated.', 'ok');
+    }, function () {
+      btn.disabled = false; btn.textContent = '📋 Paste from clipboard';
+      blocked();
+    });
   });
   $('colorReset').addEventListener('click', function () {
     $('optDark').value = '#000000'; $('optLight').value = '#ffffff'; draw();

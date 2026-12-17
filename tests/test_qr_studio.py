@@ -98,7 +98,7 @@ class PayloadTests(unittest.TestCase):
 class StaticGuaranteeTests(unittest.TestCase):
     def test_version_consistent(self):
         version = read("VERSION").strip()
-        self.assertEqual(version, "1.0.2")
+        self.assertEqual(version, "1.0.3")
         self.assertIn("v" + version, read("public", "index.html"))
         self.assertIn("qr-studio-v" + version, read("public", "sw.js"))
 
@@ -246,6 +246,17 @@ class DecodeRoundTripTests(unittest.TestCase):
 
 
 class CenteredLinkText(unittest.TestCase):
+    def test_paste_from_clipboard_button(self):
+        # Dec 17, 2026: Andrew asked for a paste-from-clipboard option.
+        html = read("public", "index.html")
+        self.assertIn('id="pasteClip"', html)
+        self.assertIn("Paste from clipboard", html)
+        self.assertIn("navigator.clipboard.readText", html)
+        self.assertIn('id="pasteStatus"', html)
+        # Blocked reads must fall back visibly, never fail silently.
+        self.assertIn("long-press the box and tap Paste", html)
+        self.assertIn("box.focus(); box.select();", html)
+
     def test_link_input_and_payload_caption_centered(self):
         # Dec 17, 2026: Andrew asked for the pasted link centered in
         # its box and the caption under the QR code centered too.
