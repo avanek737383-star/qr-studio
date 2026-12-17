@@ -98,7 +98,7 @@ class PayloadTests(unittest.TestCase):
 class StaticGuaranteeTests(unittest.TestCase):
     def test_version_consistent(self):
         version = read("VERSION").strip()
-        self.assertEqual(version, "1.0.1")
+        self.assertEqual(version, "1.0.2")
         self.assertIn("v" + version, read("public", "index.html"))
         self.assertIn("qr-studio-v" + version, read("public", "sw.js"))
 
@@ -243,6 +243,18 @@ class DecodeRoundTripTests(unittest.TestCase):
         for payload, ecc in cases:
             with self.subTest(payload=payload[:30], ecc=ecc):
                 self.assertEqual(self.decode(payload, ecc), payload)
+
+
+class CenteredLinkText(unittest.TestCase):
+    def test_link_input_and_payload_caption_centered(self):
+        # Dec 17, 2026: Andrew asked for the pasted link centered in
+        # its box and the caption under the QR code centered too.
+        html = read("public", "index.html")
+        self.assertIn("#linkText{text-align:center}", html)
+        payload_rule = [l for l in html.splitlines() if l.startswith("#payloadOut{")]
+        self.assertEqual(len(payload_rule), 1)
+        self.assertIn("text-align:center", payload_rule[0])
+        self.assertNotIn("text-align:left", payload_rule[0])
 
 
 class ScrollContainer(unittest.TestCase):

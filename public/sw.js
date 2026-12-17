@@ -1,6 +1,6 @@
 // QR Studio offline cache. Bump the version with VERSION on each release
 // so installed copies pick up the new page instead of serving a stale one.
-var CACHE = 'qr-studio-v1.0.1';
+var CACHE = 'qr-studio-v1.0.2';
 var ASSETS = ['./', 'index.html', 'payloads.js', 'vendor/qrcode.js', 'icon.svg', 'manifest.webmanifest'];
 
 self.addEventListener('install', function (event) {
